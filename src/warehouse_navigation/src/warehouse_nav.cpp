@@ -19,7 +19,10 @@ public:
     }
     void run(){
         // 1. Tell ACML where the robot starts; must match with spawn pose
-        nav->SetInitialPose(makePose(0.0, 0.0, 0.0)); // double check this is where it actually spawns; will break if not correct
+        
+        // BES: Had issues with the setinitpose, where it would 'hangup' on waiting for the pose; after some light research, perhaps Gazebo intros the init pose without us specifiying (?)  
+
+        // nav->SetInitialPose(makePose(0.0, 0.0, 0.0)); // double check this is where it actually spawns; will break if not correct
 
         // 2. Wait till Nav2 fully boots up
         nav->WaitUntilNav2Active();
@@ -71,7 +74,7 @@ private:
         p->position.x = x;
         p->position.y = y;
         tf2::Quaternion q;
-        q.setRPY(0, 0, yaw);
+        q.setRPY(0.0, 0.0, yaw);
         p->orientation = tf2::toMsg(q);
         return p;
     }
