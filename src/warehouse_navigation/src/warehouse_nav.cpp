@@ -3,7 +3,12 @@
 #include <geometry_msgs/msg/pose.hpp>
 #include <tf2/LinearMath/Quaternion.h>
 #include <tf2_geometry_msgs/tf2_geometry_msgs.hpp>
+#include <tf2_ros/buffer.h>
+#include <tf2_ros/transform_listener.h>
 #include <vector>
+#include <chrono>
+
+using namespace std::chrono_literals;
 
 class WarehouseNav : public rclcpp::Node {
     
@@ -20,7 +25,9 @@ public:
     void run(){
         // 1. Tell ACML where the robot starts; must match with spawn pose
         
-        // BES: Had issues with the setinitpose, where it would 'hangup' on waiting for the pose; after some light research, perhaps Gazebo intros the init pose without us specifiying (?)  
+        // A. utilizes getCurrentPose() to gather the robots inital point, even if it differs with the World's initial point
+        auto init = getCurrentPose();
+        nav->SetInitialPose(init);
 
         // nav->SetInitialPose(makePose(0.0, 0.0, 0.0)); // double check this is where it actually spawns; will break if not correct
 
@@ -67,7 +74,39 @@ public:
         }
         RCLCPP_INFO(nav->get_logger(), "Done visiting all waypoints");
     }
-private:
+
+    // Helper function to gather the current pose of the robot
+    geometry_msgs::msg::Pose::SharedPtr getCurrentPose(){
+        tf2_ros::Buffer buffer(this->get_clock());
+        tf2_ros::TransformListener listener(buffer);
+        rclcpp::Rate rate(2.0);
+        bool found = false;
+        geometry_msgs::msg::TransformStamped transform;
+        
+        // loops until we are able to lookup the transform between map and base_link (gathers the transform of the initial position of the bot)
+        while (rclcpp::ok() && !found){
+            try{
+                transform = buffer.lookupTransform("map", "base_link", tf2::TimePointZero, 200ms);
+                found = true;
+            }
+            catch (const tf2::TransformException &ex){
+                RCLCPP_WARN(this->get_logger(), "Waiting for transform %s", ex.what());
+                rclcpp::spin_some(this->get_node_base_interface());
+                rate.sleep();
+            }
+        }
+        // attaches the transform we found earlier to a pose, and returns respective pose
+        auto currentPose = std::make_shared<geometry_msgs::msg::Pose>();
+        currentPose->position.x = transform.transform.translation.x;
+        currentPose->position.y = transform.transform.translation.y;
+        currentPose->position.z = transform.transform.translation.z;
+        currentPose->orientation = transform.transform.rotation;
+
+        return currentPose;
+
+    }
+
+    private:
     // Build a Pose from x, y and a heading (yaw, in radians). 
     geometry_msgs::msg::Pose::SharedPtr makePose(double x, double y, double yaw) {
         auto p = std::make_shared<geometry_msgs::msg::Pose>();
@@ -83,10 +122,8 @@ private:
 };
 
 
-
-
 int main(int argc, char** argv){
-
+    
     rclcpp::init(argc, argv);
     auto node = std::make_shared<WarehouseNav>();
     node->run();
