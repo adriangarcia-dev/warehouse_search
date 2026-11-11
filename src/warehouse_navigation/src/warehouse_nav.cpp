@@ -11,7 +11,7 @@
 using namespace std::chrono_literals;
 
 class WarehouseNav : public rclcpp::Node {
-    
+      
 public:
     WarehouseNav() : Node("warehousenav") {
         // Create the navigator (debug on, verbose off)
@@ -75,38 +75,7 @@ public:
         RCLCPP_INFO(nav->get_logger(), "Done visiting all waypoints");
     }
 
-    // Helper function to gather the current pose of the robot
-    geometry_msgs::msg::Pose::SharedPtr getCurrentPose(){
-        tf2_ros::Buffer buffer(this->get_clock());
-        tf2_ros::TransformListener listener(buffer);
-        rclcpp::Rate rate(2.0);
-        bool found = false;
-        geometry_msgs::msg::TransformStamped transform;
-        
-        // loops until we are able to lookup the transform between map and base_link (gathers the transform of the initial position of the bot)
-        while (rclcpp::ok() && !found){
-            try{
-                transform = buffer.lookupTransform("map", "base_link", tf2::TimePointZero, 200ms);
-                found = true;
-            }
-            catch (const tf2::TransformException &ex){
-                RCLCPP_WARN(this->get_logger(), "Waiting for transform %s", ex.what());
-                rclcpp::spin_some(this->get_node_base_interface());
-                rate.sleep();
-            }
-        }
-        // attaches the transform we found earlier to a pose, and returns respective pose
-        auto currentPose = std::make_shared<geometry_msgs::msg::Pose>();
-        currentPose->position.x = transform.transform.translation.x;
-        currentPose->position.y = transform.transform.translation.y;
-        currentPose->position.z = transform.transform.translation.z;
-        currentPose->orientation = transform.transform.rotation;
-
-        return currentPose;
-
-    }
-
-    private:
+private:
     // Build a Pose from x, y and a heading (yaw, in radians). 
     geometry_msgs::msg::Pose::SharedPtr makePose(double x, double y, double yaw) {
         auto p = std::make_shared<geometry_msgs::msg::Pose>();
@@ -117,6 +86,37 @@ public:
         p->orientation = tf2::toMsg(q);
         return p;
     }
+
+    // Helper function to gather the current pose of the robot
+    geometry_msgs::msg::Pose::SharedPtr getCurrentPose(){
+        tf2_ros::Buffer buffer(this->get_clock());
+        tf2_ros::TransformListener listener(buffer);
+        geometry_msgs::msg::TransformStamped tf2Transform;
+        rclcpp::Rate rate(2.0);
+        bool found = false;
+        
+        // loops until we are able to lookup the transform between map and base_link (gathers the initial position of the bot)
+        while (rclcpp::ok() && !found){
+            try{
+                tf2Transform = buffer.lookupTransform("map", "base_link", tf2::TimePointZero, 200ms); // waits 200ms to detect transform before 'giving up' 
+                found = true;
+            }
+            catch (const tf2::TransformException &ex){
+                RCLCPP_WARN(this->get_logger(), "Waiting for transform %s", ex.what());
+                rclcpp::spin_some(this->get_node_base_interface());
+                rate.sleep();
+            }
+        }
+        // attaches the current tf2transform to a pose, and returns respective pose
+        auto currentPose = std::make_shared<geometry_msgs::msg::Pose>();
+        currentPose->position.x = tf2Transform.transform.translation.x;
+        currentPose->position.y = tf2Transform.transform.translation.y;
+        currentPose->position.z = tf2Transform.transform.translation.z;
+        currentPose->orientation = tf2Transform.transform.rotation;
+
+        return currentPose;
+    }
+
     std::shared_ptr<Navigator> nav; // nav = shared ptr to a Navigator
     std::vector<geometry_msgs::msg::Pose::SharedPtr> waypoints; // vector of poses
 };
