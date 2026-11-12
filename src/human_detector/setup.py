@@ -24,6 +24,8 @@ setup(
     },
     entry_points={
         'console_scripts': [
+            # add new entry points here (e.g to be able to ros2 run)
+            'person_detector = human_detector.person_detector:main',
         ],
     },
 )
