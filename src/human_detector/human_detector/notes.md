@@ -14,6 +14,12 @@
   ```
   make build-image
   ```
+* In addition to the above you need to replace line 39 in the Dockerfile with this line below :
+
+  ```
+  RUN echo "export PYTHONPATH=/.venv/lib/python3.12/site-packages:/usr/lib/python3/dist-packages:\$PYTHONPATH" >> /root/.bashrc
+
+  ```
 
 * Load up Gazebo and run this ros2 node:
 
