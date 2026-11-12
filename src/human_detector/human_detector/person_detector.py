@@ -78,7 +78,7 @@ class PersonDetector(Node):
                 x2, y2 = int(cx + bw / 2), int(cy + bh / 2)
                 conf = det.results[0].hypothesis.score
                 nh = bh / img_h          # normalized height
-                label = f'person |h: {nh:.2f} |c: {conf:.2f}'
+                label = f'person h:{nh:.2f} c:{conf:.2f}'
                 cv2.rectangle(annotated, (x1, y1), (x2, y2), (0, 255, 0), 2)
                 cv2.putText(annotated, label, (x1, y1 - 5),
                             cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 1)
