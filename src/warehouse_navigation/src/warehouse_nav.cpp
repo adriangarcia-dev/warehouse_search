@@ -19,8 +19,10 @@ public:
 
         //Hardcoded test waypoints for now (haven't tested them yet)
         waypoints.push_back(makePose(0.0, 0.0, 0.0));
+        waypoints.push_back(makePose(2.3, 2.3, 0.0)); // makePose(7.5, 0.0, 0.0) makes a waypoint within a Dead zone; this is to test the fallback logic
         waypoints.push_back(makePose(5.0, 0.0, 0.0));
         waypoints.push_back(makePose(5.0, 5.0, 1.57));
+        
     }
     void run(){
         // 1. Tell ACML where the robot starts; must match with spawn pose
@@ -28,8 +30,6 @@ public:
         // A. utilizes getCurrentPose() to gather the robots inital point, even if it differs with the World's initial point
         auto init = getCurrentPose();
         nav->SetInitialPose(init);
-
-        // nav->SetInitialPose(makePose(0.0, 0.0, 0.0)); // double check this is where it actually spawns; will break if not correct
 
         // 2. Wait till Nav2 fully boots up
         nav->WaitUntilNav2Active();
@@ -50,25 +50,33 @@ public:
             
             // 3.3 (Result; what happened)
             switch (nav->GetResult()) {
-            case rclcpp_action::ResultCode::SUCCEEDED:
-                RCLCPP_INFO(nav->get_logger(), "Reached waypoint %zu", i);
-                // code for spinning and scanning people
-                break;
+                case rclcpp_action::ResultCode::SUCCEEDED:
+                    RCLCPP_INFO(nav->get_logger(), "Reached waypoint %zu", i);
+                    // code for spinning and scanning people
+                    break;
 
-                case rclcpp_action::ResultCode::ABORTED:
                 // couldn't get to the waypoint (e.g inside of a shelf or wall)
+                case rclcpp_action::ResultCode::ABORTED:{
+                    // These values are used to then calculate a new waypoint 
+                        // Currently there are not any safety measures for if the new waypoint fails; because then, in theory, would just recursively fail O.o 
+                    double newX = waypoints[i]->position.x + 1.0; 
+                    double newY = waypoints[i]->position.y + 1.0;
+                    
+                    RCLCPP_WARN(nav->get_logger(), "Waypoint %zu ABORTED (blocked?)", i);
+                    
+                    // inserts new waypoint that will execute after the waypoint that was aborted
+                    waypoints.insert(waypoints.begin() + i + 1, makePose(newX, newY, 0.0));
+                    RCLCPP_INFO(nav->get_logger(), "New fallback Waypoint addded:  (x: %f, y: %f)", waypoints[i+1]->position.x, waypoints[i+1]->position.y); 
 
-                RCLCPP_WARN(nav->get_logger(), "Waypoint %zu ABORTED (blocked?)", i);
-                // code for handling the aborted waypoint (e.g alternate routes, etc.)
-                break;
-
+                    break;
+                }
                 case rclcpp_action::ResultCode::CANCELED:
-                RCLCPP_WARN(nav->get_logger(), "Waypoint %zu CANCELED", i);
-                break;
+                    RCLCPP_WARN(nav->get_logger(), "Waypoint %zu CANCELED", i);
+                    break;
                 
                 default:
-                RCLCPP_WARN(nav->get_logger(), "Waypoint %zu ended with unknown result", i);
-                break;
+                    RCLCPP_WARN(nav->get_logger(), "Waypoint %zu ended with unknown result", i);
+                    break;
             }
             
         }
