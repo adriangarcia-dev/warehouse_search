@@ -7,9 +7,26 @@ endif()
 
 # find dependencies
 find_package(ament_cmake REQUIRED)
+find_package(rclcpp REQUIRED)
+find_package(navigation REQUIRED)
+find_package(geometry_msgs REQUIRED)
+find_package(tf2_geometry_msgs REQUIRED)
+find_package(tf2_ros REQUIRED)
+
 # uncomment the following section in order to fill in
 # further dependencies manually.
 # find_package(<dependency> REQUIRED)
+
+add_executable(warehouse_nav src/warehouse_nav.cpp)
+
+ament_target_dependencies(warehouse_nav rclcpp)
+ament_target_dependencies(warehouse_nav geometry_msgs)
+ament_target_dependencies(warehouse_nav tf2_ros)
+ament_target_dependencies(warehouse_nav geometry_msgs)
+ament_target_dependencies(warehouse_nav tf2_geometry_msgs)
+ament_target_dependencies(warehouse_nav navigation)
+
+install(TARGETS warehouse_nav DESTINATION lib/${PROJECT_NAME})
 
 if(BUILD_TESTING)
   find_package(ament_lint_auto REQUIRED)
