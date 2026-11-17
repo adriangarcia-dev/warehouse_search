@@ -1,3 +1,40 @@
+## 11/17/2026 - Checkpoint and Group Meeting #2
+
+> Checkpoint went well and TA was satisfied, no comments were made
+
+### Next Tasks
+
+1) Vision:
+    * Markers for where the humans are (Philip Task)
+        * Look into the merge logic if two people are standing side by side.
+    * Bridging with our warehouse_navigation package (Bryan Task)
+    * Increase of fps? How to grab the useful data and send that information somewhere?
+2) Scan logic:
+    * Spinning; how fast the spin is? What is a good spin speed?
+3) Waypoint placement:
+    * Where and why?
+        * Maybe a triad plot placement where we would add a buffer in order merge the points that succeed. (e.g 2/3 points)
+
+    ![YOLO detections in rqt_image_view](Triad_placement_with_Buffers.jpg)
+
+    * Recovery Logic:
+        * Idea: Insta-kill waypoints so it doesn't take forever to recover.
+    * Will the final-project map have spawned in objects? Or will they already be part of the global map?
+4) Add all docs to one place for easier finding (GitHub restructure)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 ## 11/12/2026 - Next steps now that:
 > YOLO is implemented.
 
