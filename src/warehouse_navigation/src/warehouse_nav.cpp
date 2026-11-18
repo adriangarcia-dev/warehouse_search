@@ -5,7 +5,7 @@
 #include <tf2_geometry_msgs/tf2_geometry_msgs.hpp>
 #include <tf2_ros/buffer.h>
 #include <tf2_ros/transform_listener.h>
-#include <vision_msgs/msg/detection2_d_array.h>
+#include <vision_msgs/msg/detection2_d_array.hpp>
 #include <vector>
 #include <chrono>
 
@@ -22,6 +22,9 @@ public:
         waypoints.push_back(makePose(0.0, 0.0, 0.0));
         waypoints.push_back(makePose(5.0, 0.0, 0.0));
         waypoints.push_back(makePose(5.0, 5.0, 1.57));
+
+        // Subscribe to person_detector's detections topic
+        detection_sub_ = this->create_subscription<vision_msgs::msg::Detection2DArray>("detections", 10, std::bind(&WarehouseNav::detectionCallback, this, std::placeholders::_1));
     }
     void run(){
         // 1. Tell ACML where the robot starts; must match with spawn pose
@@ -47,6 +50,8 @@ public:
 
             // 3.2 Detect people on the route to waypoint (optional but free data on the way to a waypoint)
             while (!nav->IsTaskComplete()) {
+                //spins to gather data
+                rclcpp::spin_some(this->get_node_base_interface());
             }
             
             // 3.3 (Result; what happened)
@@ -120,6 +125,17 @@ private:
 
     // rclcpp::Subscription<vision_msgs::msg::Detection2D>::SharedPtr detectionSub;
     // bool person_found = false;
+
+    // Callback for person_detector detections
+    void detectionCallback(const vision_msgs::msg::Detection2DArray::SharedPtr msg) {
+        if (!msg->detections.empty()) {
+            person_found_ = true;
+            RCLCPP_INFO(this->get_logger(), "Person detected! %zu detection(s) received.",msg->detections.size());
+        }
+    }
+
+    rclcpp::Subscription<vision_msgs::msg::Detection2DArray>::SharedPtr detection_sub_;
+    bool person_found_ = false;
 
     std::shared_ptr<Navigator> nav; // nav = shared ptr to a Navigator
     std::vector<geometry_msgs::msg::Pose::SharedPtr> waypoints; // vector of poses
