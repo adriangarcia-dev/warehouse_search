@@ -5,6 +5,7 @@
 #include <tf2_geometry_msgs/tf2_geometry_msgs.hpp>
 #include <tf2_ros/buffer.h>
 #include <tf2_ros/transform_listener.h>
+#include <vision_msgs/msg/detection2_d_array.h>
 #include <vector>
 #include <chrono>
 
@@ -116,6 +117,9 @@ private:
 
         return currentPose;
     }
+
+    // rclcpp::Subscription<vision_msgs::msg::Detection2D>::SharedPtr detectionSub;
+    // bool person_found = false;
 
     std::shared_ptr<Navigator> nav; // nav = shared ptr to a Navigator
     std::vector<geometry_msgs::msg::Pose::SharedPtr> waypoints; // vector of poses
