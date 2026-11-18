@@ -15,27 +15,15 @@
     * Where and why?
         * Maybe a triad plot placement where we would add a buffer in order merge the points that succeed. (e.g 2/3 points)
 
-    ![YOLO detections in rqt_image_view](Triad_placement_with_Buffers.jpg)
+    ![YOLO detections in rqt_image_view](images/Triad_placement_with_Buffers.jpg)
 
     * Recovery Logic:
         * Idea: Insta-kill waypoints so it doesn't take forever to recover.
     * Will the final-project map have spawned in objects? Or will they already be part of the global map?
 4) Add all docs to one place for easier finding (GitHub restructure)
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-## 11/12/2026 - Next steps now that:
+## 11/12/2026 - Group Meeting #1
+>
 > YOLO is implemented.
 
 > Waypoint navigation is working and gets a new initial pose on second ros2 run of the package.
@@ -48,6 +36,7 @@
     * Add more people to the warehouse to have more entities to detect (optional but a good exercise)
     * How we can scan on the way to a waypoint (free data that we can use since we are looking forward)
 3) How to add the timestamps/positons on the map of the humans in a file or keep track of it in order to add to a file afterwards
+
 * During the run:
     1) A vector that holds the position of people
     2) Detection message lands on /detections
@@ -58,6 +47,7 @@
     1) Drop all persons with count = 1; as they might be false positives
     2) Print the final list with RCLCPP_INFO
     3) Insert into a CSV?
+
 > TL;DR The detector already sends information to "vision_msgs/msg/Detection2DArray" it has been confirmed.
 
-4) Add the functionality of amcl_pose to make it easier perhaps to identify initial position (e.g might be covered already, not sure).
+1) Add the functionality of amcl_pose to make it easier perhaps to identify initial position (e.g might be covered already, not sure).
