@@ -8,6 +8,7 @@
 #include <vision_msgs/msg/detection2_d_array.hpp>
 #include <vector>
 #include <chrono>
+#include <cmath>
 
 using namespace std::chrono_literals;
 
@@ -19,6 +20,7 @@ public:
         nav = std::make_shared<Navigator>(true, false);
 
         //Hardcoded test waypoints for now (haven't tested them yet)
+        waypoints.push_back(makePose(1.79, 8.97, -0.00534));
         waypoints.push_back(makePose(1.0, 2.04, 0.0024));
         waypoints.push_back(makePose(-12.5, 20.3, -0.00143));
 
@@ -54,6 +56,7 @@ public:
             switch (nav->GetResult()) {
             case rclcpp_action::ResultCode::SUCCEEDED:
                 RCLCPP_INFO(nav->get_logger(), "Reached waypoint %zu", i);
+                spinAndScan(); // added spin and scan logic
                 // code for spinning and scanning people
                 break;
 
@@ -61,6 +64,7 @@ public:
                 // couldn't get to the waypoint (e.g inside of a shelf or wall)
 
                 RCLCPP_WARN(nav->get_logger(), "Waypoint %zu ABORTED (blocked?)", i);
+                spinAndScan(); // added spin and scan if not able to get to waypoint
                 // code for handling the aborted waypoint (e.g alternate routes, etc.)
                 break;
 
@@ -136,6 +140,14 @@ private:
         if (!msg->detections.empty()) {
             person_found_ = true;
             RCLCPP_INFO(this->get_logger(), "Person detected! %zu detection(s) received.",msg->detections.size());
+        }
+    }
+
+    void spinAndScan() {
+        if (nav->Spin(2 * M_PI)) {
+            while (!nav->IsTaskComplete()) {
+                rclcpp::spin_some(this->get_node_base_interface());
+            }
         }
     }
 
