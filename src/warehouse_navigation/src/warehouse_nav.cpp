@@ -19,21 +19,17 @@ public:
         nav = std::make_shared<Navigator>(true, false);
 
         //Hardcoded test waypoints for now (haven't tested them yet)
-        waypoints.push_back(makePose(0.0, 0.0, 0.0));
-        waypoints.push_back(makePose(5.0, 0.0, 0.0));
-        waypoints.push_back(makePose(5.0, 5.0, 1.57));
+        waypoints.push_back(makePose(1.0, 2.04, 0.0024));
+        waypoints.push_back(makePose(-12.5, 20.3, -0.00143));
 
         // Subscribe to person_detector's detections topic
         detection_sub_ = this->create_subscription<vision_msgs::msg::Detection2DArray>("detections", 10, std::bind(&WarehouseNav::detectionCallback, this, std::placeholders::_1));
     }
     void run(){
-        // 1. Tell ACML where the robot starts; must match with spawn pose
-        
-        // A. utilizes getCurrentPose() to gather the robots inital point, even if it differs with the World's initial point
-        auto init = getCurrentPose();
+        // 1. Sends the initial pose to Nav2 (this is where the robot will spawn in the map)
+        auto init = makePose(2.12, -21.3, 1.57);
         nav->SetInitialPose(init);
 
-        // nav->SetInitialPose(makePose(0.0, 0.0, 0.0)); // double check this is where it actually spawns; will break if not correct
 
         // 2. Wait till Nav2 fully boots up
         nav->WaitUntilNav2Active();
@@ -79,6 +75,15 @@ public:
             
         }
         RCLCPP_INFO(nav->get_logger(), "Done visiting all waypoints");
+
+        // 4. Return to the initial pose (e.g go back to "home")
+        RCLCPP_INFO(nav->get_logger(), "Returning back to spawn.");
+        if (nav->GoToPose(init)) {
+            while (!nav->IsTaskComplete()) {
+                rclcpp::spin_some(this->get_node_base_interface());
+            }
+        }
+        RCLCPP_INFO(nav->get_logger(), "Returned back to spawn. Done with search.");
     }
 
 private:
