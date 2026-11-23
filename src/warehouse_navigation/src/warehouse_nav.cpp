@@ -25,7 +25,7 @@ public:
         waypoints.push_back(makePose(-12.5, 20.3, -0.00143));
 
         // Subscribe to person_detector's detections topic
-        detection_sub_ = this->create_subscription<vision_msgs::msg::Detection2DArray>("detections", 10, std::bind(&WarehouseNav::detectionCallback, this, std::placeholders::_1));
+        detection_sub = this->create_subscription<vision_msgs::msg::Detection2DArray>("detections", 10, std::bind(&WarehouseNav::detectionCallback, this, std::placeholders::_1));
     }
     void run(){
         // 1. Sends the initial pose to Nav2 (this is where the robot will spawn in the map)
@@ -54,30 +54,30 @@ public:
             
             // 3.3 (Result; what happened)
             switch (nav->GetResult()) {
-            case rclcpp_action::ResultCode::SUCCEEDED:
-                RCLCPP_INFO(nav->get_logger(), "Reached waypoint %zu", i);
-                spinAndScan(); // added spin and scan logic
-                // code for spinning and scanning people
-                break;
+                case rclcpp_action::ResultCode::SUCCEEDED:
+                    RCLCPP_INFO(nav->get_logger(), "Reached waypoint %zu", i);
+                    spinAndScan(); // added spin and scan logic
+                    // code for spinning and scanning people
+                    break;
 
                 case rclcpp_action::ResultCode::ABORTED:
-                // couldn't get to the waypoint (e.g inside of a shelf or wall)
-
-                RCLCPP_WARN(nav->get_logger(), "Waypoint %zu ABORTED (blocked?)", i);
-                spinAndScan(); // added spin and scan if not able to get to waypoint
-                // code for handling the aborted waypoint (e.g alternate routes, etc.)
-                break;
+                    // couldn't get to the waypoint (e.g inside of a shelf or wall)
+                    RCLCPP_WARN(nav->get_logger(), "Waypoint %zu ABORTED (blocked?)", i);
+                    spinAndScan(); // added spin and scan if not able to get to waypoint
+                    // code for handling the aborted waypoint (e.g alternate routes, etc.)
+                    break;
 
                 case rclcpp_action::ResultCode::CANCELED:
-                RCLCPP_WARN(nav->get_logger(), "Waypoint %zu CANCELED", i);
-                break;
-                
+                    RCLCPP_WARN(nav->get_logger(), "Waypoint %zu CANCELED", i);
+                    break;
+                    
                 default:
-                RCLCPP_WARN(nav->get_logger(), "Waypoint %zu ended with unknown result", i);
-                break;
+                    RCLCPP_WARN(nav->get_logger(), "Waypoint %zu ended with unknown result", i);
+                    break;
             }
             
         }
+
         RCLCPP_INFO(nav->get_logger(), "Done visiting all waypoints");
 
         // 4. Return to the initial pose (e.g go back to "home")
@@ -151,7 +151,7 @@ private:
         }
     }
 
-    rclcpp::Subscription<vision_msgs::msg::Detection2DArray>::SharedPtr detection_sub_;
+    rclcpp::Subscription<vision_msgs::msg::Detection2DArray>::SharedPtr detection_sub;
     bool person_found_ = false;
 
     std::shared_ptr<Navigator> nav; // nav = shared ptr to a Navigator
