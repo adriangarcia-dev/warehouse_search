@@ -13,6 +13,8 @@ find_package(geometry_msgs REQUIRED)
 find_package(tf2_geometry_msgs REQUIRED)
 find_package(tf2_ros REQUIRED)
 find_package(vision_msgs REQUIRED)
+find_package(visualization_msgs REQUIRED)
+find_package(sensor_msgs REQUIRED)
 
 # uncomment the following section in order to fill in
 # further dependencies manually.
@@ -27,6 +29,8 @@ ament_target_dependencies(warehouse_nav geometry_msgs)
 ament_target_dependencies(warehouse_nav tf2_geometry_msgs)
 ament_target_dependencies(warehouse_nav navigation)
 ament_target_dependencies(warehouse_nav vision_msgs)
+ament_target_dependencies(warehouse_nav visualization_msgs)
+ament_target_dependencies(warehouse_nav sensor_msgs)
 
 install(TARGETS warehouse_nav DESTINATION lib/${PROJECT_NAME})
 

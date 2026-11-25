@@ -6,6 +6,8 @@
 #include <tf2_ros/buffer.h>
 #include <tf2_ros/transform_listener.h>
 #include <vision_msgs/msg/detection2_d_array.hpp>
+#include <visualization_msgs/msg/marker_array.hpp>
+#include <sensor_msgs/msg/camera_info.hpp>
 #include <vector>
 #include <chrono>
 #include <cmath>
@@ -26,6 +28,11 @@ public:
 
         // Subscribe to person_detector's detections topic
         detection_sub = this->create_subscription<vision_msgs::msg::Detection2DArray>("detections", 10, std::bind(&WarehouseNav::detectionCallback, this, std::placeholders::_1));
+        marker_pub = this->create_publisher<visualization_msgs::msg::MarkerArray>("people_markers", 10);
+                // Camera intrinsics (fx, fy, cx, cy) for the pinhole model
+        info_sub = this->create_subscription<sensor_msgs::msg::CameraInfo>("/rgbd_camera/camera_info", rclcpp::SensorDataQoS(), std::bind(&WarehouseNav::cameraInfoCallback, this, std::placeholders::_1));
+        rclcpp::Subscription<vision_msgs::msg::Detection2DArray>::SharedPtr detection_sub;
+        rclcpp::Publisher<visualization_msgs::msg::MarkerArray>::SharedPtr marker_pub;
     }
     void run(){
         // 1. Sends the initial pose to Nav2 (this is where the robot will spawn in the map)
@@ -132,14 +139,26 @@ private:
         return currentPose;
     }
 
-    // rclcpp::Subscription<vision_msgs::msg::Detection2D>::SharedPtr detectionSub;
-    // bool person_found = false;
+    struct Person {
+        double x;
+        double y;
+        int count;
+    };
 
+    const double mergeDistance = 0.6;
+    const int minDetections = 2;
+
+    // Save the latest camera intrinsics (they don't change, so we just keep the newest)
+    void cameraInfoCallback(const sensor_msgs::msg::CameraInfo::SharedPtr msg) {
+        cam_info = msg;
+    }
     // Callback for person_detector detections
     void detectionCallback(const vision_msgs::msg::Detection2DArray::SharedPtr msg) {
         if (!msg->detections.empty()) {
             person_found_ = true;
             RCLCPP_INFO(this->get_logger(), "Person detected! %zu detection(s) received.",msg->detections.size());
+            addOrMerge(2.12, -21.3);
+            publishMarkers();
         }
     }
 
@@ -151,8 +170,67 @@ private:
         }
     }
 
+    void publishMarkers() {
+        visualization_msgs::msg::MarkerArray arr;   // the container we'll send
+        
+        
+        for (size_t i = 0; i < people.size(); i++) {          // loop over everyone
+            const Person &p = people[i];
+            if (p.count < MIN_DETECTIONS)                     // skip people seen only once
+                continue;
+            m.header.frame_id = "map";                  
+            m.header.stamp = this->now();
+            m.ns = "people";                            // group name for these markers
+            m.id = static_cast<int>(i);
+            m.type = visualization_msgs::msg::Marker::CYLINDER;
+            m.action = visualization_msgs::msg::Marker::ADD;
+
+            m.scale.x = p.x;                            
+            m.scale.y = p.y;
+            m.scale.z = 1.8;                            
+
+            m.color.r = 1.0f;                           
+            m.color.g = 0.0f;
+            m.color.b = 1.0f;
+            m.color.a = 0.8f;                           
+
+            arr.markers.push_back(m);                   // put the marker in the container
+        }
+        marker_pub->publish(arr);                   // send it
+    }
+
+    void addOrMerge(double x, double y) {
+        int best = -1;                  // index of the closest match (-1 = none yet)
+        double best_dist = MERGE_DIST;  // only accept matches closer than this
+
+        // 1. Find the closest known person within MERGE_DIST
+        for (size_t i = 0; i < people.size(); i++) {
+            double dist = std::hypot(people[i].x - x, people[i].y - y);
+            if (dist < best_dist) {
+                best_dist = dist;
+                best = static_cast<int>(i);
+            }
+        }
+
+        if (best >= 0) {
+            // 2a. Same person: update their running average
+            Person &p = people[best];
+            p.count++;
+            p.x += (x - p.x) / p.count;
+            p.y += (y - p.y) / p.count;
+        } else {
+            // 2b. Nobody close enough: new person
+            people.push_back({x, y, 1});
+        }
+    }
+
+    rclcpp::Subscription<sensor_msgs::msg::CameraInfo>::SharedPtr info_sub;
+    sensor_msgs::msg::CameraInfo::SharedPtr cam_info;   // latest camera_info (nullptr until the first one arrives)
+
     rclcpp::Subscription<vision_msgs::msg::Detection2DArray>::SharedPtr detection_sub;
     bool person_found_ = false;
+
+    std::vector<Person> people;
 
     std::shared_ptr<Navigator> nav; // nav = shared ptr to a Navigator
     std::vector<geometry_msgs::msg::Pose::SharedPtr> waypoints; // vector of poses
