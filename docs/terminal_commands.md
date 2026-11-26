@@ -18,6 +18,14 @@ ros2 run warehouse_navigation warehouse_nav --ros-args -p use_sim_time:=true
 ros2 run human_detector person_detector --ros-args -p use_sim_time:=true
 ```
 
+or if docker shows lots of CPU usage then use this one below:
+
+```
+OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_WAIT_POLICY=PASSIVE \
+ros2 run human_detector person_detector --ros-args \
+  -p use_sim_time:=true
+```
+
 ### Run detections echo
 ```
 ros2 topic echo /detections

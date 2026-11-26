@@ -2,6 +2,9 @@
 import rclpy
 import cv2
 import numpy as np
+import torch
+
+torch.set_num_threads(2)   # leave the remaining cores for Gazebo and Nav2
 
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
@@ -47,6 +50,7 @@ class PersonDetector(Node):
 
         self.get_logger().info(
             f'Detector running, subscribed to {image_topic} and {depth_topic}')
+        self.get_logger().info(f'torch threads: {torch.get_num_threads()}')
 
     def on_depth(self, msg: Image):
         """Cache the latest depth image without altering its native encoding."""

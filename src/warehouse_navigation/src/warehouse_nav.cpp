@@ -8,6 +8,7 @@
 #include <vision_msgs/msg/detection2_d_array.hpp>
 #include <visualization_msgs/msg/marker_array.hpp>
 #include <sensor_msgs/msg/camera_info.hpp>
+#include <geometry_msgs/msg/point_stamped.hpp>
 #include <vector>
 #include <chrono>
 #include <cmath>
@@ -22,17 +23,20 @@ public:
         nav = std::make_shared<Navigator>(true, false);
 
         //Hardcoded test waypoints for now (haven't tested them yet)
-        waypoints.push_back(makePose(1.79, 8.97, -0.00534));
+        // waypoints.push_back(makePose(1.79, 8.97, -0.00534));
         waypoints.push_back(makePose(1.0, 2.04, 0.0024));
         waypoints.push_back(makePose(-12.5, 20.3, -0.00143));
 
         // Subscribe to person_detector's detections topic
         detection_sub = this->create_subscription<vision_msgs::msg::Detection2DArray>("detections", 10, std::bind(&WarehouseNav::detectionCallback, this, std::placeholders::_1));
         marker_pub = this->create_publisher<visualization_msgs::msg::MarkerArray>("people_markers", 10);
-                // Camera intrinsics (fx, fy, cx, cy) for the pinhole model
+        
+        // Camera intrinsics (fx, fy, cx, cy) for the pinhole model
         info_sub = this->create_subscription<sensor_msgs::msg::CameraInfo>("/rgbd_camera/camera_info", rclcpp::SensorDataQoS(), std::bind(&WarehouseNav::cameraInfoCallback, this, std::placeholders::_1));
-        rclcpp::Subscription<vision_msgs::msg::Detection2DArray>::SharedPtr detection_sub;
-        rclcpp::Publisher<visualization_msgs::msg::MarkerArray>::SharedPtr marker_pub;
+
+        tf_buffer = std::make_shared<tf2_ros::Buffer>(this->get_clock());
+        tf_listener = std::make_shared<tf2_ros::TransformListener>(*tf_buffer);
+        
     }
     void run(){
         // 1. Sends the initial pose to Nav2 (this is where the robot will spawn in the map)
@@ -95,6 +99,8 @@ public:
             }
         }
         RCLCPP_INFO(nav->get_logger(), "Returned back to spawn. Done with search.");
+
+        printFinalList();
     }
 
 private:
@@ -146,20 +152,70 @@ private:
     };
 
     const double mergeDistance = 0.6;
-    const int minDetections = 2;
+    const int minDetections = 5;
+    const double maxRange = 10.0;
 
     // Save the latest camera intrinsics (they don't change, so we just keep the newest)
     void cameraInfoCallback(const sensor_msgs::msg::CameraInfo::SharedPtr msg) {
         cam_info = msg;
     }
+
     // Callback for person_detector detections
+    
+        // Callback for person_detector detections
     void detectionCallback(const vision_msgs::msg::Detection2DArray::SharedPtr msg) {
-        if (!msg->detections.empty()) {
-            person_found_ = true;
-            RCLCPP_INFO(this->get_logger(), "Person detected! %zu detection(s) received.",msg->detections.size());
-            addOrMerge(2.12, -21.3);
-            publishMarkers();
+        if (msg->detections.empty())
+            return;                                        // nobody in this image
+
+        if (!cam_info) {                                   // camera_info hasn't arrived yet
+            RCLCPP_WARN(this->get_logger(), "No camera_info yet, skipping");
+            return;
         }
+
+        person_found_ = true;
+        RCLCPP_INFO(this->get_logger(), "Person detected!", msg->detections.size());
+
+        // Camera intrinsics. K = [fx 0 cx; 0 fy cy; 0 0 1], stored row by row in k[0..8]
+        const double fx = cam_info->k[0];
+        const double cx = cam_info->k[2];
+        const double fy = cam_info->k[4];
+        const double cy = cam_info->k[5];
+
+        // One image can contain several people, so handle each detection
+        for (const auto &det : msg->detections) {
+            const double u = det.bbox.center.position.x;          // box center, pixels (sideways)
+            const double v = det.bbox.center.position.y;          // box center, pixels (up/down)
+            const double d = det.results[0].pose.pose.position.z; // distance from the detector, meters
+
+            // 1. Skip detections without a valid distance (0 = detector found no depth)
+            if (d <= 0.0 || d > maxRange)
+                continue;
+
+            // 2. Pinhole model: pixel + distance -> 3D point in the camera optical frame
+            geometry_msgs::msg::PointStamped p_cam;
+            p_cam.header.frame_id = msg->header.frame_id;   // oakd_rgb_camera_optical_frame
+            p_cam.header.stamp = msg->header.stamp;         // when the image was taken
+            p_cam.point.x = (u - cx) * d / fx;              // right of center
+            p_cam.point.y = (v - cy) * d / fy;              // below center
+            p_cam.point.z = d;                              // forward
+
+            // 3. TF: camera frame -> map frame, at the image's timestamp
+            geometry_msgs::msg::PointStamped p_map;
+            try {
+                p_map = tf_buffer->transform(p_cam, "map", tf2::durationFromSec(0.2));
+            } catch (const tf2::TransformException &ex) {
+                RCLCPP_WARN(this->get_logger(), "TF to map failed: %s", ex.what());
+                continue;
+            }
+
+            RCLCPP_INFO(this->get_logger(), "Debug: d=%.2f m -> map (%.2f, %.2f)",
+                        d, p_map.point.x, p_map.point.y);
+
+            // 4. Real position into the person list
+            addOrMerge(p_map.point.x, p_map.point.y);
+        }
+
+        publishMarkers();   // update RViz with everyone found so far
     }
 
     void spinAndScan() {
@@ -176,8 +232,9 @@ private:
         
         for (size_t i = 0; i < people.size(); i++) {          // loop over everyone
             const Person &p = people[i];
-            if (p.count < MIN_DETECTIONS)                     // skip people seen only once
+            if (p.count < minDetections)                     // skip people seen only once
                 continue;
+            visualization_msgs::msg::Marker m;
             m.header.frame_id = "map";                  
             m.header.stamp = this->now();
             m.ns = "people";                            // group name for these markers
@@ -185,9 +242,14 @@ private:
             m.type = visualization_msgs::msg::Marker::CYLINDER;
             m.action = visualization_msgs::msg::Marker::ADD;
 
-            m.scale.x = p.x;                            
-            m.scale.y = p.y;
-            m.scale.z = 1.8;                            
+            m.pose.position.x = p.x;                          // person's position
+            m.pose.position.y = p.y;
+            m.pose.position.z = 0.9;
+            m.pose.orientation.w = 1.0;
+            
+            m.scale.x = 0.4;     
+            m.scale.y = 0.4;
+            m.scale.z = 1.8;      
 
             m.color.r = 1.0f;                           
             m.color.g = 0.0f;
@@ -201,9 +263,9 @@ private:
 
     void addOrMerge(double x, double y) {
         int best = -1;                  // index of the closest match (-1 = none yet)
-        double best_dist = MERGE_DIST;  // only accept matches closer than this
+        double best_dist = mergeDistance;  // only accept matches closer than this
 
-        // 1. Find the closest known person within MERGE_DIST
+        // 1. Find the closest known person within mergeDistance
         for (size_t i = 0; i < people.size(); i++) {
             double dist = std::hypot(people[i].x - x, people[i].y - y);
             if (dist < best_dist) {
@@ -224,16 +286,39 @@ private:
         }
     }
 
+    void printFinalList() {
+        RCLCPP_INFO(this->get_logger(), "===== People found =====");
+
+        int n = 0;   // numbering for people actually reported
+        for (const Person &p : people) {
+            if (p.count < minDetections)
+                continue;   // seen only once: likely a false positive, don't report
+
+            RCLCPP_INFO(this->get_logger(), "Person %d: x = %.2f, y = %.2f  (%d detections)", n, p.x, p.y, p.count);
+            n++;
+        }
+
+        if (n == 0) {
+            RCLCPP_INFO(this->get_logger(), "No people found.");
+        }
+    }
+
     rclcpp::Subscription<sensor_msgs::msg::CameraInfo>::SharedPtr info_sub;
     sensor_msgs::msg::CameraInfo::SharedPtr cam_info;   // latest camera_info (nullptr until the first one arrives)
 
     rclcpp::Subscription<vision_msgs::msg::Detection2DArray>::SharedPtr detection_sub;
     bool person_found_ = false;
 
+    rclcpp::Publisher<visualization_msgs::msg::MarkerArray>::SharedPtr marker_pub;
+
     std::vector<Person> people;
 
     std::shared_ptr<Navigator> nav; // nav = shared ptr to a Navigator
     std::vector<geometry_msgs::msg::Pose::SharedPtr> waypoints; // vector of poses
+
+    std::shared_ptr<tf2_ros::Buffer> tf_buffer;
+    std::shared_ptr<tf2_ros::TransformListener> tf_listener;
+    
 };
 
 
