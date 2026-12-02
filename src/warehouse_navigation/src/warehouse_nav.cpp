@@ -24,8 +24,21 @@ public:
 
         //Hardcoded test waypoints for now (haven't tested them yet)
         // waypoints.push_back(makePose(1.79, 8.97, -0.00534));
-        waypoints.push_back(makePose(1.0, 2.04, 0.0024));
-        waypoints.push_back(makePose(-12.5, 20.3, -0.00143));
+        // waypoints.push_back(makePose(1.0, 2.04, 0.0024));
+        // waypoints.push_back(makePose(-12.5, 20.3, -0.00143));
+
+        //Test waypoints 12-1-26:
+        // waypoints.push_back(makePose(2.0, -13, 0.0));   //middle point
+        // waypoints.push_back(makePose(2, -3, 0.0));
+        // waypoints.push_back(makePose(-5, -3, 0.0));
+        // waypoints.push_back(makePose(-5, -13, 0.0));    //middle point
+        // waypoints.push_back(makePose(-5, -22, 0.0));
+        // waypoints.push_back(makePose(-10, -22, 0.0));
+        // waypoints.push_back(makePose(10, -13, 0.0));    //middle point
+        // waypoints.push_back(makePose(10, -3, 0.0));
+        waypoints.push_back(makePose(3.71, -4.34, 0.0));
+
+
 
         // Subscribe to person_detector's detections topic
         detection_sub = this->create_subscription<vision_msgs::msg::Detection2DArray>("detections", 10, std::bind(&WarehouseNav::detectionCallback, this, std::placeholders::_1));
@@ -39,16 +52,19 @@ public:
         
     }
     void run(){
+
+        const auto TIMEOUT = rclcpp::Duration::from_seconds(30.0);
+
         // 1. Sends the initial pose to Nav2 (this is where the robot will spawn in the map)
         auto init = makePose(2.12, -21.3, 1.57);
         nav->SetInitialPose(init);
-
 
         // 2. Wait till Nav2 fully boots up
         nav->WaitUntilNav2Active();
 
         // 3. Visit each waypoint and check how each drive ended
         for (size_t i = 0; i < waypoints.size(); i++) {
+        
             RCLCPP_INFO(nav->get_logger(), "Going to waypoint %zu", i);
             
             // 3.1 Returns false if Nav2 rejects point before trying
@@ -58,9 +74,16 @@ public:
             }
 
             // 3.2 Detect people on the route to waypoint (optional but free data on the way to a waypoint)
+            auto startTime = this->now();
+
             while (!nav->IsTaskComplete()) {
                 //spins to gather data
                 rclcpp::spin_some(this->get_node_base_interface());
+                if((this->now() - startTime) > TIMEOUT){
+                    RCLCPP_WARN(nav->get_logger(), "Waypoint %zu timed out. Skipping wayoint.", i);
+                    nav->CancelTask();
+                    break;
+                }
             }
             
             // 3.3 (Result; what happened)
