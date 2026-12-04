@@ -28,15 +28,27 @@ public:
         // waypoints.push_back(makePose(-12.5, 20.3, -0.00143));
 
         //Test waypoints 12-1-26:
-        // waypoints.push_back(makePose(2.0, -13, 0.0));   //middle point
-        // waypoints.push_back(makePose(2, -3, 0.0));
-        // waypoints.push_back(makePose(-5, -3, 0.0));
-        // waypoints.push_back(makePose(-5, -13, 0.0));    //middle point
-        // waypoints.push_back(makePose(-5, -22, 0.0));
-        // waypoints.push_back(makePose(-10, -22, 0.0));
-        // waypoints.push_back(makePose(10, -13, 0.0));    //middle point
-        // waypoints.push_back(makePose(10, -3, 0.0));
-        waypoints.push_back(makePose(3.71, -4.34, 0.0));
+        // waypoints.push_back(makePose(3.71, -4.34, 0.0));
+
+        waypoints.push_back(makePose(2.0, -13, 0.0));   //middle point
+        waypoints.push_back(makePose(2, -3, 0.0));
+        waypoints.push_back(makePose(-5, -3, 0.0));
+        waypoints.push_back(makePose(-5, -13, 0.0));    //middle point
+        waypoints.push_back(makePose(-5, -22, 0.0));
+        waypoints.push_back(makePose(10, -22, 0.0));
+        waypoints.push_back(makePose(10, -13, 0.0));    //middle point
+        waypoints.push_back(makePose(10, -3, 0.0));
+        waypoints.push_back(makePose(-12, -3, 0.0)); // too long, the 30s fallback cancels movement. 
+        waypoints.push_back(makePose(-12, -13, 0.0));
+        waypoints.push_back(makePose(0, 0, 0.0));
+        waypoints.push_back(makePose(-7, 4, 0.0));
+        waypoints.push_back(makePose(-7, 11, 0.0));
+        waypoints.push_back(makePose(0, 16, 0.0));
+        waypoints.push_back(makePose(9, 20, 0.0));
+        waypoints.push_back(makePose(2, 22, 0.0));
+        waypoints.push_back(makePose(-7, 22, 0.0));
+        waypoints.push_back(makePose(-12, 22, 0.0));
+        waypoints.push_back(makePose(-12, 13, 0.0));
 
 
 
