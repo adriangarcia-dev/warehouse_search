@@ -74,6 +74,9 @@ public:
         // 2. Wait till Nav2 fully boots up
         nav->WaitUntilNav2Active();
 
+        // bonus: spin and scan before moving to the waypoints
+        spinAndScan();
+
         // 3. Visit each waypoint and check how each drive ended
         for (size_t i = 0; i < waypoints.size(); i++) {
         

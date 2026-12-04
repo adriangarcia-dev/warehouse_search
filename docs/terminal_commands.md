@@ -31,3 +31,7 @@ ros2 run human_detector person_detector --ros-args \
 ros2 topic echo /detections
 ```
 
+### Run gazebo with the randomized world spawn
+```
+ros2 launch gazeboenvs tb4_warehouse.launch.py use_rviz:=True world:=/MRTP/MRTP/pilot_world.sdf
+```
