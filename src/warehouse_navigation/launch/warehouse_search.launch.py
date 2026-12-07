@@ -3,10 +3,10 @@ from launch.actions import DeclareLaunchArgument, TimerAction, LogInfo
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 
-DETECTOR_PKG = 'human_detector'        # ament_python package
-DETECTOR_EXE = 'person_detector'       # console_scripts name in human_detector/setup.py
-NAV_PKG = 'warehouse_navigation'       # ament_cmake package
-NAV_EXE = 'warehouse_nav'              # add_executable() name in CMakeLists.txt
+DETECTOR_PKG = 'human_detector'        
+DETECTOR_EXE = 'person_detector'       
+NAV_PKG = 'warehouse_navigation'       
+NAV_EXE = 'warehouse_nav'              
 
 
 def generate_launch_description():
@@ -18,9 +18,8 @@ def generate_launch_description():
         executable=DETECTOR_EXE,
         name='person_detector',
         output='screen',
-        emulate_tty=True,   # makes Python logs show up live in the terminal
+        emulate_tty=True,   
         parameters=[{'use_sim_time': use_sim_time}],
-        # Same as: OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=1 ... ros2 run ...
         additional_env={
             'OMP_NUM_THREADS': '2',
             'OPENBLAS_NUM_THREADS': '1',
