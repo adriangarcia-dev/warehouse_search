@@ -30,26 +30,25 @@ public:
         //Test waypoints 12-1-26:
         // waypoints.push_back(makePose(3.71, -4.34, 0.0));
 
-        waypoints.push_back(makePose(2.0, -13, 0.0));   //middle point
-        waypoints.push_back(makePose(2, -3, 0.0));
-        waypoints.push_back(makePose(-5, -3, 0.0));
-        waypoints.push_back(makePose(-5, -13, 0.0));    //middle point
-        waypoints.push_back(makePose(-5, -22, 0.0));
-        waypoints.push_back(makePose(10, -22, 0.0));
-        waypoints.push_back(makePose(10, -13, 0.0));    //middle point
-        waypoints.push_back(makePose(10, -3, 0.0));
-        waypoints.push_back(makePose(-12, -3, 0.0)); // too long, the 30s fallback cancels movement. 
-        waypoints.push_back(makePose(-12, -13, 0.0));
-        waypoints.push_back(makePose(0, 0, 0.0));
-        waypoints.push_back(makePose(-7, 4, 0.0));
-        waypoints.push_back(makePose(-7, 11, 0.0));
-        waypoints.push_back(makePose(0, 16, 0.0));
-        waypoints.push_back(makePose(9, 20, 0.0));
-        waypoints.push_back(makePose(2, 22, 0.0));
-        waypoints.push_back(makePose(-7, 22, 0.0));
-        waypoints.push_back(makePose(-12, 22, 0.0));
-        waypoints.push_back(makePose(-12, 13, 0.0));
-
+        waypoints.push_back(makePose(2.0,-13.0, 0.0));   //middle point
+        waypoints.push_back(makePose(2.0, -3.0, 0.0));
+        waypoints.push_back(makePose(-5.0, -3.0, 0.0));
+        waypoints.push_back(makePose(-5.0, -13.0, 0.0));    //middle point
+        waypoints.push_back(makePose(-5.0, -22.0, 0.0));
+        waypoints.push_back(makePose(10.0, -22.0, 0.0));
+        waypoints.push_back(makePose(10.0, -13.0, 0.0));    //middle point
+        waypoints.push_back(makePose(10.0, -3.0, 0.0));
+        waypoints.push_back(makePose(-12.0, -3.0, 0.0)); // too long, the 30s fallback cancels movement. 
+        waypoints.push_back(makePose(-12.0, -13.0, 0.0));
+        waypoints.push_back(makePose(0.0, 0.0, 0.0));
+        waypoints.push_back(makePose(-7.0, 4.0, 0.0));
+        waypoints.push_back(makePose(-7.0, 11.0, 0.0));
+        waypoints.push_back(makePose(0.0, 16.0, 0.0));
+        waypoints.push_back(makePose(9.0, 20.0, 0.0));
+        waypoints.push_back(makePose(2.0, 22.0, 0.0));
+        waypoints.push_back(makePose(-7.0, 22.0, 0.0));
+        waypoints.push_back(makePose(-12.0, 22.0, 0.0));
+        waypoints.push_back(makePose(-12.0, 13.0, 0.0));
 
 
         // Subscribe to person_detector's detections topic
@@ -64,7 +63,7 @@ public:
         
     }
     void run(){
-
+        //Time before Robot 'gives up' on pursuing a specific waypoint
         const auto TIMEOUT = rclcpp::Duration::from_seconds(30.0);
 
         // 1. Sends the initial pose to Nav2 (this is where the robot will spawn in the map)
@@ -95,7 +94,7 @@ public:
                 //spins to gather data
                 rclcpp::spin_some(this->get_node_base_interface());
                 if((this->now() - startTime) > TIMEOUT){
-                    RCLCPP_WARN(nav->get_logger(), "Waypoint %zu timed out. Skipping wayoint.", i);
+                    RCLCPP_WARN(nav->get_logger(), "Waypoint %zu timed out. Skipping waypoint.", i);
                     nav->CancelTask();
                     break;
                 }
@@ -118,6 +117,7 @@ public:
 
                 case rclcpp_action::ResultCode::CANCELED:
                     RCLCPP_WARN(nav->get_logger(), "Waypoint %zu CANCELED", i);
+                    spinAndScan(); //adds spin logic if a waypoint was cancelled (mainly if robot 'gives up' on a waypoint)
                     break;
                     
                 default:
@@ -154,34 +154,34 @@ private:
     }
 
     // Helper function to gather the current pose of the robot
-    geometry_msgs::msg::Pose::SharedPtr getCurrentPose(){
-        tf2_ros::Buffer buffer(this->get_clock());
-        tf2_ros::TransformListener listener(buffer);
-        geometry_msgs::msg::TransformStamped tf2Transform;
-        rclcpp::Rate rate(2.0);
-        bool found = false;
+    // geometry_msgs::msg::Pose::SharedPtr getCurrentPose(){
+    //     tf2_ros::Buffer buffer(this->get_clock());
+    //     tf2_ros::TransformListener listener(buffer);
+    //     geometry_msgs::msg::TransformStamped tf2Transform;
+    //     rclcpp::Rate rate(2.0);
+    //     bool found = false;
         
-        // loops until we are able to lookup the transform between map and base_link (gathers the initial position of the bot)
-        while (rclcpp::ok() && !found){
-            try{
-                tf2Transform = buffer.lookupTransform("map", "base_link", tf2::TimePointZero, 200ms); // waits 200ms to detect transform before 'giving up' 
-                found = true;
-            }
-            catch (const tf2::TransformException &ex){
-                RCLCPP_WARN(this->get_logger(), "Waiting for transform %s", ex.what());
-                rclcpp::spin_some(this->get_node_base_interface());
-                rate.sleep();
-            }
-        }
-        // attaches the current tf2transform to a pose, and returns respective pose
-        auto currentPose = std::make_shared<geometry_msgs::msg::Pose>();
-        currentPose->position.x = tf2Transform.transform.translation.x;
-        currentPose->position.y = tf2Transform.transform.translation.y;
-        currentPose->position.z = tf2Transform.transform.translation.z;
-        currentPose->orientation = tf2Transform.transform.rotation;
+    //     // loops until we are able to lookup the transform between map and base_link (gathers the initial position of the bot)
+    //     while (rclcpp::ok() && !found){
+    //         try{
+    //             tf2Transform = buffer.lookupTransform("map", "base_link", tf2::TimePointZero, 200ms); // waits 200ms to detect transform before 'giving up' 
+    //             found = true;
+    //         }
+    //         catch (const tf2::TransformException &ex){
+    //             RCLCPP_WARN(this->get_logger(), "Waiting for transform %s", ex.what());
+    //             rclcpp::spin_some(this->get_node_base_interface());
+    //             rate.sleep();
+    //         }
+    //     }
+    //     // attaches the current tf2transform to a pose, and returns respective pose
+    //     auto currentPose = std::make_shared<geometry_msgs::msg::Pose>();
+    //     currentPose->position.x = tf2Transform.transform.translation.x;
+    //     currentPose->position.y = tf2Transform.transform.translation.y;
+    //     currentPose->position.z = tf2Transform.transform.translation.z;
+    //     currentPose->orientation = tf2Transform.transform.rotation;
 
-        return currentPose;
-    }
+    //     return currentPose;
+    // }
 
     struct Person {
         double x;
@@ -197,10 +197,7 @@ private:
     void cameraInfoCallback(const sensor_msgs::msg::CameraInfo::SharedPtr msg) {
         cam_info = msg;
     }
-
     // Callback for person_detector detections
-    
-        // Callback for person_detector detections
     void detectionCallback(const vision_msgs::msg::Detection2DArray::SharedPtr msg) {
         if (msg->detections.empty())
             return;                                        // nobody in this image
@@ -209,8 +206,6 @@ private:
             RCLCPP_WARN(this->get_logger(), "No camera_info yet, skipping");
             return;
         }
-
-        person_found_ = true;
         RCLCPP_INFO(this->get_logger(), "Person detected!", msg->detections.size());
 
         // Camera intrinsics. K = [fx 0 cx; 0 fy cy; 0 0 1], stored row by row in k[0..8]
@@ -266,7 +261,6 @@ private:
 
     void publishMarkers() {
         visualization_msgs::msg::MarkerArray arr;   // the container we'll send
-        
         
         for (size_t i = 0; i < people.size(); i++) {          // loop over everyone
             const Person &p = people[i];
@@ -345,7 +339,6 @@ private:
     sensor_msgs::msg::CameraInfo::SharedPtr cam_info;   // latest camera_info (nullptr until the first one arrives)
 
     rclcpp::Subscription<vision_msgs::msg::Detection2DArray>::SharedPtr detection_sub;
-    bool person_found_ = false;
 
     rclcpp::Publisher<visualization_msgs::msg::MarkerArray>::SharedPtr marker_pub;
 
