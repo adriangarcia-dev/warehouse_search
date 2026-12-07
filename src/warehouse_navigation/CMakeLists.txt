@@ -33,6 +33,7 @@ ament_target_dependencies(warehouse_nav visualization_msgs)
 ament_target_dependencies(warehouse_nav sensor_msgs)
 
 install(TARGETS warehouse_nav DESTINATION lib/${PROJECT_NAME})
+install(DIRECTORY launch DESTINATION share/${PROJECT_NAME}) # for launch file
 
 if(BUILD_TESTING)
   find_package(ament_lint_auto REQUIRED)

@@ -206,8 +206,7 @@ private:
             RCLCPP_WARN(this->get_logger(), "No camera_info yet, skipping");
             return;
         }
-        RCLCPP_INFO(this->get_logger(), "Person detected!", msg->detections.size());
-
+        
         // Camera intrinsics. K = [fx 0 cx; 0 fy cy; 0 0 1], stored row by row in k[0..8]
         const double fx = cam_info->k[0];
         const double cx = cam_info->k[2];
