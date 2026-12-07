@@ -22,8 +22,7 @@ public:
         // Create the navigator (debug on, verbose off)
         nav = std::make_shared<Navigator>(true, false);
 
-        // Waypoints
-        waypoints.push_back(makePose(2.0,-13.0, 0.0));      //middle point
+        waypoints.push_back(makePose(2.0,-13.0, 0.0));   //middle point
         waypoints.push_back(makePose(2.0, -3.0, 0.0));
         waypoints.push_back(makePose(-5.0, -3.0, 0.0));
         waypoints.push_back(makePose(-5.0, -13.0, 0.0));    //middle point
@@ -31,12 +30,14 @@ public:
         waypoints.push_back(makePose(10.0, -22.0, 0.0));
         waypoints.push_back(makePose(10.0, -13.0, 0.0));    //middle point
         waypoints.push_back(makePose(10.0, -3.0, 0.0));
-        waypoints.push_back(makePose(-12.0, -3.0, 0.0));    // too long, the 30s fallback cancels movement. 
+        // waypoints.push_back(makePose(-2.0, -3.0, 0.0));
+        waypoints.push_back(makePose(-12.0, -3.0, 0.0)); // too long, the 30s fallback cancels movement. 
         waypoints.push_back(makePose(-12.0, -13.0, 0.0));
         waypoints.push_back(makePose(0.0, 0.0, 0.0));
         waypoints.push_back(makePose(-7.0, 4.0, 0.0));
         waypoints.push_back(makePose(-7.0, 11.0, 0.0));
         waypoints.push_back(makePose(0.0, 16.0, 0.0));
+        waypoints.push_back(makePose(13.0, 7.25, 0.0));
         waypoints.push_back(makePose(9.0, 20.0, 0.0));
         waypoints.push_back(makePose(2.0, 22.0, 0.0));
         waypoints.push_back(makePose(-7.0, 22.0, 0.0));
@@ -57,7 +58,7 @@ public:
     }
     void run(){
         //Time before Robot 'gives up' on pursuing a specific waypoint
-        const auto TIMEOUT = rclcpp::Duration::from_seconds(30.0);
+        const auto TIMEOUT = rclcpp::Duration::from_seconds(45.0);
 
         // 1. Sends the initial pose to Nav2 (this is where the robot will spawn in the map)
         auto init = makePose(2.12, -21.3, 1.57);
