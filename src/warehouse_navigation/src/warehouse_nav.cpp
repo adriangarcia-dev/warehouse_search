@@ -22,15 +22,8 @@ public:
         // Create the navigator (debug on, verbose off)
         nav = std::make_shared<Navigator>(true, false);
 
-        //Hardcoded test waypoints for now (haven't tested them yet)
-        // waypoints.push_back(makePose(1.79, 8.97, -0.00534));
-        // waypoints.push_back(makePose(1.0, 2.04, 0.0024));
-        // waypoints.push_back(makePose(-12.5, 20.3, -0.00143));
-
-        //Test waypoints 12-1-26:
-        // waypoints.push_back(makePose(3.71, -4.34, 0.0));
-
-        waypoints.push_back(makePose(2.0,-13.0, 0.0));   //middle point
+        // Waypoints
+        waypoints.push_back(makePose(2.0,-13.0, 0.0));      //middle point
         waypoints.push_back(makePose(2.0, -3.0, 0.0));
         waypoints.push_back(makePose(-5.0, -3.0, 0.0));
         waypoints.push_back(makePose(-5.0, -13.0, 0.0));    //middle point
@@ -38,7 +31,7 @@ public:
         waypoints.push_back(makePose(10.0, -22.0, 0.0));
         waypoints.push_back(makePose(10.0, -13.0, 0.0));    //middle point
         waypoints.push_back(makePose(10.0, -3.0, 0.0));
-        waypoints.push_back(makePose(-12.0, -3.0, 0.0)); // too long, the 30s fallback cancels movement. 
+        waypoints.push_back(makePose(-12.0, -3.0, 0.0));    // too long, the 30s fallback cancels movement. 
         waypoints.push_back(makePose(-12.0, -13.0, 0.0));
         waypoints.push_back(makePose(0.0, 0.0, 0.0));
         waypoints.push_back(makePose(-7.0, 4.0, 0.0));
@@ -153,36 +146,6 @@ private:
         return p;
     }
 
-    // Helper function to gather the current pose of the robot
-    // geometry_msgs::msg::Pose::SharedPtr getCurrentPose(){
-    //     tf2_ros::Buffer buffer(this->get_clock());
-    //     tf2_ros::TransformListener listener(buffer);
-    //     geometry_msgs::msg::TransformStamped tf2Transform;
-    //     rclcpp::Rate rate(2.0);
-    //     bool found = false;
-        
-    //     // loops until we are able to lookup the transform between map and base_link (gathers the initial position of the bot)
-    //     while (rclcpp::ok() && !found){
-    //         try{
-    //             tf2Transform = buffer.lookupTransform("map", "base_link", tf2::TimePointZero, 200ms); // waits 200ms to detect transform before 'giving up' 
-    //             found = true;
-    //         }
-    //         catch (const tf2::TransformException &ex){
-    //             RCLCPP_WARN(this->get_logger(), "Waiting for transform %s", ex.what());
-    //             rclcpp::spin_some(this->get_node_base_interface());
-    //             rate.sleep();
-    //         }
-    //     }
-    //     // attaches the current tf2transform to a pose, and returns respective pose
-    //     auto currentPose = std::make_shared<geometry_msgs::msg::Pose>();
-    //     currentPose->position.x = tf2Transform.transform.translation.x;
-    //     currentPose->position.y = tf2Transform.transform.translation.y;
-    //     currentPose->position.z = tf2Transform.transform.translation.z;
-    //     currentPose->orientation = tf2Transform.transform.rotation;
-
-    //     return currentPose;
-    // }
-
     struct Person {
         double x;
         double y;
@@ -259,21 +222,21 @@ private:
     }
 
     void publishMarkers() {
-        visualization_msgs::msg::MarkerArray arr;   // the container we'll send
+        visualization_msgs::msg::MarkerArray arr;           // the container we'll send
         
-        for (size_t i = 0; i < people.size(); i++) {          // loop over everyone
+        for (size_t i = 0; i < people.size(); i++) {        // loop over everyone
             const Person &p = people[i];
-            if (p.count < minDetections)                     // skip people seen only once
+            if (p.count < minDetections)                    // skip people seen only once
                 continue;
             visualization_msgs::msg::Marker m;
             m.header.frame_id = "map";                  
             m.header.stamp = this->now();
-            m.ns = "people";                            // group name for these markers
+            m.ns = "people";                                // group name for these markers
             m.id = static_cast<int>(i);
             m.type = visualization_msgs::msg::Marker::CYLINDER;
             m.action = visualization_msgs::msg::Marker::ADD;
 
-            m.pose.position.x = p.x;                          // person's position
+            m.pose.position.x = p.x;                        // person's position
             m.pose.position.y = p.y;
             m.pose.position.z = 0.9;
             m.pose.orientation.w = 1.0;
@@ -289,12 +252,12 @@ private:
 
             arr.markers.push_back(m);                   // put the marker in the container
         }
-        marker_pub->publish(arr);                   // send it
+        marker_pub->publish(arr);                       // send it
     }
 
     void addOrMerge(double x, double y) {
-        int best = -1;                  // index of the closest match (-1 = none yet)
-        double best_dist = mergeDistance;  // only accept matches closer than this
+        int best = -1;                      // index of the closest match (-1 = none yet)
+        double best_dist = mergeDistance;   // only accept matches closer than this
 
         // 1. Find the closest known person within mergeDistance
         for (size_t i = 0; i < people.size(); i++) {
