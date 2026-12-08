@@ -279,6 +279,28 @@ private:
             // 2b. Nobody close enough: new person
             people.push_back({x, y, 1});
         }
+        mergeClusters();
+    }
+
+    void mergeClusters() { //fixes merging people who were already detected and in the same radius
+    bool merged = true;
+        while (merged) {
+            merged = false;
+            for (size_t i = 0; i < people.size() && !merged; i++) {
+                for (size_t j = i + 1; j < people.size(); j++) {
+                    if (std::hypot(people[i].x - people[j].x,
+                                people[i].y - people[j].y) < mergeDistance) {
+                        int n = people[i].count + people[j].count;
+                        people[i].x = (people[i].x * people[i].count + people[j].x * people[j].count) / n;
+                        people[i].y = (people[i].y * people[i].count + people[j].y * people[j].count) / n;
+                        people[i].count = n;
+                        people.erase(people.begin() + j);
+                        merged = true;
+                        break;
+                    }
+                }
+            }
+        }
     }
 
     void printFinalList() {
